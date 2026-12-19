@@ -65,18 +65,19 @@ Undo commands
       <UL>
 	 <LI> <B>element add</B>, <B>element delete</B>, and
 	      <B>element configure</B>.
-	 <LI> <B>cellname create</B>, <B>cellname rename</B>, and
-	      <B>cellname delete</B>.  The undo history is not adjusted
-	      when a cell is renamed or deleted;  after one of these
-	      two commands, do not rely on <B>undo</B> for anything
-	      that was done before it.
+	 <LI> <B>cellname create</B> and <B>cellname rename</B>.  The
+	      undo history is not adjusted when a cell is renamed;
+	      after <B>cellname rename</B>, do not rely on <B>undo</B>
+	      for anything that was done before it.
 	 <LI> <B>flatten</B>:  the new cell that it creates is not
 	      removed.
       </UL>
 
       The command <B>scalegrid</B> discards the undo history, because
       the recorded positions refer to the previous internal grid.
-      After it, <B>undo</B> prints "Nothing more to undo". <P>
+      The command <B>cellname delete</B> discards it, too, because
+      recorded events may refer to the deleted cell.  After one of
+      these two commands, <B>undo</B> prints "Nothing more to undo". <P>
 
       Each command is one step for <B>undo</B>, also when it is
       executed by a script or a Tcl procedure.  A procedure that runs
