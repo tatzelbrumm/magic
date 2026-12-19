@@ -1223,6 +1223,16 @@ ResProcessNode(
 	  	(ResOptionsFlags & ResOpt_ExtractAll) == 0))
 	return 0;
 
+    /* Also skip a net that has a device which the current extraction
+     * style does not define (reported by ResReadDevice()).  The device
+     * cannot be found in the layout, so its terminals could not be moved
+     * to the nodes of a resistor network.
+     */
+
+    for (ptr = node->devices; ptr != NULL; ptr = ptr->nextDev)
+	if (ptr->thisDev->rs_devptr == NULL)
+	    return 0;
+
     ResCurrentNode = node->name;
     ResSortByGate(&node->devices);
     ResSortDrivepoints(&node->drivepoints);
