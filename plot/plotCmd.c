@@ -349,6 +349,7 @@ CmdPlot(w, cmd)
 	      iwidth = cmdParseCoord(w, cmd->tx_argv[2], TRUE, TRUE);
 	    else
 	      iwidth = 0; /* means get it from the plot parameters */
+	    if (cmdCoordFailed) return;
 	    if (cmd->tx_argc == 4)
 	    {
 		if (!CmdParseLayers(cmd->tx_argv[3], &mask))

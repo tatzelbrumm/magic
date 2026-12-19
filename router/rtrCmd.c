@@ -388,6 +388,7 @@ badWarn:
 		editArea.r_ybot = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
 		editArea.r_xtop = cmdParseCoord(w, cmd->tx_argv[4], FALSE, TRUE);
 		editArea.r_ytop = cmdParseCoord(w, cmd->tx_argv[5], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 		chanType = CHAN_NORMAL;
 		if (cmd->tx_argc == 7)
 		    channame = cmd->tx_argv[6];
@@ -712,10 +713,14 @@ CmdRoute(w, cmd)
 	case ROUTERORIGIN:
 	    if (cmd->tx_argc != 2)
 	    {
+		Point origin;
+
 		if (cmd->tx_argc != 4)
 		    goto wrongNumArgs;
-		RtrOrigin.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
-		RtrOrigin.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
+		origin.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
+		origin.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
+		if (cmdCoordFailed) return;
+		RtrOrigin = origin;
 		break;
 	    }
 	    TxPrintf("Routing grid origin = (%d,%d)\n",

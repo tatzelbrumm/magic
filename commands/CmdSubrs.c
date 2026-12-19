@@ -104,10 +104,15 @@ TileTypeBitMask CmdYMAllButSpace;
  *
  * Results:
  *      Integer representing the given coordinate in internal units,
- *	multiplied up by "scale".
+ *	multiplied up by "scale".  If "arg" is not a valid coordinate,
+ *	the result is zero and cmdCoordFailed is set.
  *
  * Side effects:
- *	None
+ *	An error message is printed for the first invalid coordinate of
+ *	a command, and cmdCoordFailed is set to TRUE.  The flag is
+ *	cleared before each command is executed (see WindSendCommand()),
+ *	so that a command can check it after parsing its arguments and
+ *	return without doing anything.
  *
  * ----------------------------------------------------------------------------
  */
@@ -119,6 +124,8 @@ TileTypeBitMask CmdYMAllButSpace;
 #define PARSEOP_DIV	4
 #define PARSEOP_END	5
 
+bool cmdCoordFailed = FALSE;
+
 int
 cmdScaleCoord(
     MagWindow *w,
@@ -128,6 +135,7 @@ cmdScaleCoord(
     int scale)
 {
     char *endptr;
+    char *argstart = arg;
     double dval = 0;
     int mscale = 1, curunits;
     int retval, curval, parseop;
@@ -138,18 +146,25 @@ cmdScaleCoord(
 
     parseop = PARSEOP_NONE;
     retval = 0;
-    while (*arg != '\0')
+    /* An empty argument is taken as zero without a message, as it always
+     * was:  the Tcl procedure magic::popbox, for one, runs
+     * "box values {} {} {} {}" when no box was saved.  The loop is
+     * entered again after an operator, so that an operator with nothing
+     * after it is an error.
+     */
+    while ((*arg != '\0') || (parseop != PARSEOP_NONE))
     {
 	dval = strtod(arg, &endptr);
 	dval *= (double)scale;
 	mscale = -1;
 
-	if (endptr == arg)
+	if ((endptr == arg) || !isfinite(dval))
 	{
-	    /* strtod() error condition */
- 	    TxError("Coordinate value cannot be parsed:  assuming 0\n");
-	    curval = 0;
-	    break;
+	    /* strtod() error condition, including an operator that	*/
+	    /* is not followed by a value.				*/
+	    if (!cmdCoordFailed)
+		TxError("Coordinate value \"%s\" cannot be parsed\n", argstart);
+	    goto badcoord;
 	}
 
 	/* Original behavior was to accept un-suffixed values according to the
@@ -234,9 +249,11 @@ cmdScaleCoord(
 			mscale = 10000000;
 			break;
 		    default:
-			TxError("Unknown metric prefix \"%cm\"; assuming "
-				"internal units\n", *endptr);
-			mscale = -1;
+			if (!cmdCoordFailed)
+			    TxError("Unknown metric prefix \"%cm\" in "
+				    "coordinate value \"%s\"\n", *endptr,
+				    argstart);
+			goto badcoord;
 		}
 	    }
 	    else if ((*endptr == 'u') && !isalnum(*(endptr + 1)))
@@ -251,9 +268,10 @@ cmdScaleCoord(
 	    else if (!isspace(*endptr) && (*endptr != '+') && (*endptr != '-') &&
 			(*endptr != '*') && (*endptr != '/'))
 	    {
-		TxError("Unknown coordinate type at \"%s\"; assuming internal units\n",
-			endptr);
-		mscale = -1;
+		if (!cmdCoordFailed)
+		    TxError("Unknown coordinate type at \"%s\" in coordinate "
+			    "value \"%s\"\n", endptr, argstart);
+		goto badcoord;
 	    }
 	}
 	if (mscale != -1)
@@ -275,6 +293,13 @@ cmdScaleCoord(
 		retval *= curval;
 		break;
 	    case PARSEOP_DIV:
+		if (curval == 0)
+		{
+		    if (!cmdCoordFailed)
+			TxError("Division by zero in coordinate value "
+				"\"%s\"\n", argstart);
+		    goto badcoord;
+		}
 		retval /= curval;
 		break;
 	}
@@ -318,6 +343,10 @@ cmdScaleCoord(
 	while (isspace(*arg) && (*arg != '\0')) arg++;
     }
     return retval;
+
+badcoord:
+    cmdCoordFailed = TRUE;
+    return 0;
 }
 
 /*

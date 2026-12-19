@@ -62,6 +62,8 @@ extern void WindGrabInput();
 extern void WindReleaseInput();
 extern void windHelp();
 
+extern bool cmdCoordFailed;	/* Set by cmdScaleCoord() (commands module) */
+
 
 /*
  * ----------------------------------------------------------------------------
@@ -184,6 +186,7 @@ WindSendCommand(w, cmd, quiet)
     }
     WindCurrentCmd = cmd;
     WindCurrentWindow = w;
+    cmdCoordFailed = FALSE;
 
     if (cmd->tx_button == TX_NO_BUTTON)
     {

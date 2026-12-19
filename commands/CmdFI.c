@@ -254,6 +254,7 @@ CmdFeedback(
 				FALSE, TRUE, FEEDMAGNIFY);
 		    box.r_ybot = box.r_ytop = cmdScaleCoord(w, cmd->tx_argv[pstart++],
 				FALSE, FALSE, FEEDMAGNIFY);
+		    if (cmdCoordFailed) return;
 
 		    DBWFeedbackAdd(&box, cmd->tx_argv[2], rootDef, FEEDMAGNIFY, style);
 		}
@@ -272,6 +273,7 @@ CmdFeedback(
 				FALSE, TRUE, FEEDMAGNIFY);
 		    r.r_ytop = cmdScaleCoord(w, cmd->tx_argv[pstart++],
 				FALSE, FALSE, FEEDMAGNIFY);
+		    if (cmdCoordFailed) return;
 		    if (r.r_xbot != r.r_xtop && r.r_ybot != r.r_ytop)
 		    {
 			/* Line at an angle.  The hack of setting TT_SIDE */
@@ -308,6 +310,11 @@ CmdFeedback(
 				FALSE, TRUE, FEEDMAGNIFY);
 			plist[i].p_y = cmdScaleCoord(w, cmd->tx_argv[j++],
 				FALSE, FALSE, FEEDMAGNIFY);
+		    }
+		    if (cmdCoordFailed)
+		    {
+			freeMagic(plist);
+			return;
 		    }
 		    plane = DBNewPlane((ClientData)0);
 		    TTMaskZero(&feedSimpleMask);
@@ -1434,6 +1441,7 @@ CmdGrid(
 	}
 
 	xSpacing = cmdParseCoord(w, cmd->tx_argv[argstart], TRUE, TRUE);
+	if (cmdCoordFailed) return;
 	if (xSpacing <= 0)
 	{
 	    TxError("Grid spacing must be greater than zero.\n");
@@ -1445,6 +1453,7 @@ CmdGrid(
 	if (locargc >= 3)
 	{
 	    ySpacing = cmdParseCoord(w, cmd->tx_argv[argstart + 1], TRUE, FALSE);
+	    if (cmdCoordFailed) return;
 	    if (ySpacing <= 0)
 	    {
 		TxError("Grid spacing must be greater than zero.\n");
@@ -1455,6 +1464,7 @@ CmdGrid(
 	    {
 		xOrig = cmdParseCoord(w, cmd->tx_argv[argstart + 2], FALSE, TRUE);
 		yOrig = cmdParseCoord(w, cmd->tx_argv[argstart + 3], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 	    }
 	}
 
