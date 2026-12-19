@@ -903,14 +903,18 @@ ResReadDevice(CellDef *def,
 
 	if (strcmp(argv[i], "None") && (!StrIsNumeric(argv[i])))
 	{
+	    /* A terminal may be a node that has no "node" record in the
+	     * .ext file (the default substrate node of the device, e.g.,
+	     * "Gnd!"), so make sure that it has a node structure.
+	     */
 	    entry = HashFind(&ResNodeTable, argv[i]);
-	    device->rs_terms[RT_SUBS] = (ResExtNode *)HashGetValue(entry);
+	    device->rs_terms[RT_SUBS] = ResExtInitNode(entry);
 	    ResNodeAddDevice(device->rs_terms[RT_SUBS], device, RT_SUBS);
 	}
 	i++;
     }
     entry = HashFind(&ResNodeTable, argv[i]);
-    device->rs_terms[RT_GATE] = (ResExtNode *)HashGetValue(entry);
+    device->rs_terms[RT_GATE] = ResExtInitNode(entry);
     device->rs_attrs[RT_GATE] = StrDup((char **)NULL, argv[i + 2]);
     l = atoi(argv[i + 1]);
     w = 0;
@@ -920,7 +924,7 @@ ResReadDevice(CellDef *def,
     for (j = RT_TERM; j < device->rs_nterms; j++)
     {
 	entry = HashFind(&ResNodeTable, argv[i]);
-	device->rs_terms[j] = (ResExtNode *)HashGetValue(entry);
+	device->rs_terms[j] = ResExtInitNode(entry);
 	device->rs_attrs[j] = StrDup((char **)NULL, argv[i + 2]);
 	w = MAX(w, atoi(argv[i + 1]));
 	ResNodeAddDevice(device->rs_terms[j], device, j);
