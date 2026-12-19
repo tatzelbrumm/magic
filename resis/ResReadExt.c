@@ -194,7 +194,7 @@ ResReadExt(CellDef *def)
 		}
 		break;
 	    case DEVICE:
-		locresult = ResReadDevice(argc, argv);
+		locresult = ResReadDevice(def, argc, argv);
 		break;
 	    case FET:
 		locresult = ResReadFET(argc, argv);
@@ -820,7 +820,8 @@ resRDevInitTerms(
  */
 
 int
-ResReadDevice(int argc,
+ResReadDevice(CellDef *def,
+    int argc,
     char *argv[])
 {
     RDev	*device;
@@ -844,6 +845,17 @@ ResReadDevice(int argc,
 	    if (!strcmp(devptr->exts_deviceName, argv[DEV_NAME])) break;
 	if (devptr != NULL) break;
     }
+
+    /* A device that is not defined in the current extraction style (the
+     * .ext file was made with another style or technology version)
+     * cannot be found in the layout.  Its record is kept (without a
+     * device definition), so that the nets connected to it are known
+     * and are left as they are (see ResProcessNode()).
+     */
+    if (devptr == NULL)
+	TxError("Unknown device \"%s\" in .ext file of cell %s (not in the "
+		"current extraction style);  the nets connected to it are "
+		"not extracted.\n", argv[DEV_NAME], def->cd_name);
 
     device->location.p_x = atoi(argv[DEV_X]);
     device->location.p_y = atoi(argv[DEV_Y]);

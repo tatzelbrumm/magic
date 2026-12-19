@@ -133,6 +133,10 @@ information.
       the initial netlist.  After a <TT>.ext</TT> file has been generated,
       the <B>extresist</B> command may be run.  The output is a file
       <TT>.res.ext</TT> for each cell in the hierarchy.
+      A device in the <TT>.ext</TT> file whose model the current
+      extraction style does not define (for example, because the file
+      was generated with another style) is reported, and the
+      nets connected to it are not extracted.
       Finally, with the option <B>extresist on</B> set, <B>ext2spice</B>
       will generate the final, detailed simulation file. <P>
 
