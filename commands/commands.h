@@ -65,6 +65,7 @@ extern bool CmdCheckForPaintFunc(void);
 
 /* C99 compat */
 extern int cmdScaleCoord(MagWindow *w, char *arg, bool is_relative, bool is_x, int scale);
+extern bool cmdCoordFailed;
 extern void FlatCopyAllLabels(SearchContext *scx, TileTypeBitMask *mask, int xMask, CellUse *targetUse);
 extern bool cmdDumpParseArgs(char *cmdName, MagWindow *w, TxCommand *cmd, CellUse *dummy, SearchContext *scx);
 extern void cmdFlushCell(CellDef *def, bool force_deref);

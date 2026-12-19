@@ -144,6 +144,7 @@ windScrollCmd(w, cmd)
 	/* Alternate syntax: parse for integer coordinate amount to scroll */
 	xsize = cmdParseCoord(w, cmd->tx_argv[2], TRUE, TRUE);
 	ysize = cmdParseCoord(w, cmd->tx_argv[2], TRUE, FALSE);
+	if (cmdCoordFailed) return;
     }
 
     p.p_x = 0;
@@ -891,6 +892,7 @@ windViewCmd(w, cmd)
 	    *pptr++ = '\0';
 	    r.r_xtop = cmdParseCoord(w, sptr, FALSE, TRUE);
 	    r.r_ytop = cmdParseCoord(w, pptr, FALSE, TRUE);
+	    if (cmdCoordFailed) return;
 
 	    /* Redisplay */
 	    WindMove(w, &r);
@@ -903,6 +905,7 @@ windViewCmd(w, cmd)
         r.r_ybot = cmdParseCoord(w, cmd->tx_argv[2], FALSE, FALSE);
         r.r_xtop = cmdParseCoord(w, cmd->tx_argv[3], FALSE, TRUE);
         r.r_ytop = cmdParseCoord(w, cmd->tx_argv[4], FALSE, FALSE);
+	if (cmdCoordFailed) return;
 
 	/* Redisplay */
 	WindMove(w, &r);

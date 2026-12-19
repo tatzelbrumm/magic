@@ -1588,6 +1588,7 @@ irRouteCmd(w, cmd)
 		goto leaveClean;
 		}
 		destRect.r_ytop = cmdParseCoord(w, argv[i], FALSE, FALSE);
+		if (cmdCoordFailed) goto leaveClean;
 
 		destRectArg = &destRect;
 		break;
@@ -1657,6 +1658,7 @@ irRouteCmd(w, cmd)
 		goto leaveClean;
 		}
 		startPt.p_y = cmdParseCoord(w, argv[i], FALSE, FALSE);
+		if (cmdCoordFailed) goto leaveClean;
 
 		startPtArg = &startPt;
 		break;
@@ -2050,6 +2052,7 @@ irSpacingsCmd(w, cmd)
 	    if (StrIsNumeric(s))
 	    {
 		value = cmdParseCoord(w, s, TRUE, FALSE);
+		if (cmdCoordFailed) return;
 		if (value < -1)
 		{
 		    TxError("\nBad spacing value: %d\n",value);

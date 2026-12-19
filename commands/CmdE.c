@@ -392,6 +392,7 @@ CmdElement(
 		}
 		area.r_xbot = cmdParseCoord(w, cmd->tx_argv[5], FALSE, TRUE);
 		area.r_ybot = cmdParseCoord(w, cmd->tx_argv[6], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 
 		switch (type)
 		{
@@ -404,6 +405,7 @@ CmdElement(
 			}
 			area.r_xtop = cmdParseCoord(w, cmd->tx_argv[7], FALSE, TRUE);
 			area.r_ytop = cmdParseCoord(w, cmd->tx_argv[8], FALSE, FALSE);
+			if (cmdCoordFailed) return;
 			DBWElementAddLine(w, cmd->tx_argv[3], &area, def, style);
 			break;
 		    case ELEMENT_RECT:
@@ -415,6 +417,7 @@ CmdElement(
 			}
 			area.r_xtop = cmdParseCoord(w, cmd->tx_argv[7], FALSE, TRUE);
 			area.r_ytop = cmdParseCoord(w, cmd->tx_argv[8], FALSE, FALSE);
+			if (cmdCoordFailed) return;
 			DBWElementAddRect(w, cmd->tx_argv[3], &area, def, style);
 			break;
 		    case ELEMENT_TEXT:
@@ -542,6 +545,7 @@ CmdElement(
 			    crect.r_ytop = cmdParseCoord(w, cmd->tx_argv[7],
 					FALSE, FALSE);
 			}
+			if (cmdCoordFailed) return;
 
 			if (cmd->tx_argc == 6 || cmd->tx_argc == 8)
 			    DBWElementPos(w, cmd->tx_argv[2], &crect);
@@ -643,6 +647,7 @@ CmdErase(
 	Point editPoint, rootPoint;
 	editPoint.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
 	editPoint.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
+	if (cmdCoordFailed) return;
 	GeoTransPoint(&EditToRootTransform, &editPoint, &rootPoint);
 	CmdPaintEraseButton(w, &rootPoint, FALSE, FALSE);
 	return;
@@ -1260,6 +1265,7 @@ CmdExtract(
 
 	    /* argv[2] is a halo distance */
 	    dist = cmdParseCoord(w, argv[2], TRUE, TRUE);
+	    if (cmdCoordFailed) return;
 	    if (dist < 0)
 	    {
 		TxError("Bad halo distance.  Halo must be non-negative.");
@@ -1290,6 +1296,7 @@ CmdExtract(
 
 	    /* argv[2] is a step size */
 	    dist = cmdParseCoord(w, argv[2], TRUE, TRUE);
+	    if (cmdCoordFailed) return;
 	    if (dist <= 0)
 	    {
 		TxError("Bad step size.  Step size must be strictly positive.");

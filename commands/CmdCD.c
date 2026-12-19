@@ -2696,6 +2696,7 @@ CmdCopy(
 		goto badUsage;
 	    editPoint.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
 	    editPoint.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
+	    if (cmdCoordFailed) return;
 	    GeoTransPoint(&EditToRootTransform, &editPoint, &rootPoint);
 	    goto copyToPoint;
 	}
@@ -2731,6 +2732,7 @@ CmdCopy(
 	    amountx = cmdParseCoord(w, "1l", TRUE, TRUE);
 	    amounty = cmdParseCoord(w, "1l", TRUE, FALSE);
 	}
+	if (cmdCoordFailed) return;
 
 	switch (indx)
 	{
@@ -3836,6 +3838,7 @@ CmdCrosshair(
     {
 	pos.p_x = cmdParseCoord(w, cmd->tx_argv[1], FALSE, TRUE);
 	pos.p_y = cmdParseCoord(w, cmd->tx_argv[2], FALSE, FALSE);
+	if (cmdCoordFailed) return;
     }
     else
     {
@@ -4173,6 +4176,7 @@ CmdDrc(
 	case SHOWINT:
 	    if (argc != 3) goto badusage;
 	    radius = cmdParseCoord(w, argv[2], TRUE, FALSE);
+	    if (cmdCoordFailed) return;
 	    if (radius < 0)
 	    {
 		TxPrintf("Radius must not be negative\n");
@@ -4433,7 +4437,9 @@ CmdDrc(
 	case DRC_HALO:
 	    if (argc == 3)
 	    {
-		DRCTechHalo = cmdScaleCoord(w, argv[2], FALSE, TRUE, 1);
+		radius = cmdScaleCoord(w, argv[2], FALSE, TRUE, 1);
+		if (cmdCoordFailed) return;
+		DRCTechHalo = radius;
 		if (DRCTechHalo > DRCCurStyle->DRCTechHalo)
 		    DRCTechHalo = DRCCurStyle->DRCTechHalo;
 
@@ -4590,7 +4596,9 @@ CmdDrc(
 	case DRC_STEPSIZE:
 	    if (argc == 3)
 	    {
-		DRCStepSize = cmdScaleCoord(w, argv[2], FALSE, TRUE, 1);
+		radius = cmdScaleCoord(w, argv[2], FALSE, TRUE, 1);
+		if (cmdCoordFailed) return;
+		DRCStepSize = radius;
 		TxPrintf("DRC step size is now %d internal units (%d DRC units))\n",
 				DRCStepSize,
 				DRCStepSize * DRCCurStyle->DRCScaleFactorN
@@ -5180,6 +5188,7 @@ cmdDumpParseArgs(
 		    {
 			childPoint.p_x = cmdParseCoord(w, av[1], TRUE, TRUE);
 			childPoint.p_y = cmdParseCoord(w, av[2], TRUE, FALSE);
+			if (cmdCoordFailed) return FALSE;
 			av += 1;
 			ac -= 1;
 		    }
@@ -5253,6 +5262,7 @@ cmdDumpParseArgs(
 		    {
 			editPoint.p_x = cmdParseCoord(w, av[1], TRUE, TRUE);
 			editPoint.p_y = cmdParseCoord(w, av[2], TRUE, FALSE);
+			if (cmdCoordFailed) return FALSE;
 			av += 1;
 			ac -= 1;
 			GeoTransPoint(&EditToRootTransform, &editPoint,
@@ -5344,6 +5354,7 @@ default_action:
 		    {
 			editPoint.p_x = cmdParseCoord(w, av[1], TRUE, TRUE);
 			editPoint.p_y = cmdParseCoord(w, av[2], TRUE, FALSE);
+			if (cmdCoordFailed) return FALSE;
 			av += 1;
 			ac -= 1;
 		    }

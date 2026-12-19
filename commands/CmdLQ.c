@@ -348,6 +348,8 @@ CmdLabel(
 	}
     }
 
+    if (cmdCoordFailed) return;
+
     CmdLabelProc(p, font, size, rotate, offx, offy, pos, sticky, type);
 }
 
@@ -741,6 +743,7 @@ CmdMove(
 		goto badUsage;
 	    editPoint.p_x = cmdParseCoord(w, cmd->tx_argv[argpos + 1], FALSE, TRUE);
 	    editPoint.p_y = cmdParseCoord(w, cmd->tx_argv[argpos + 2], FALSE, FALSE);
+	    if (cmdCoordFailed) return;
 	    GeoTransPoint(&EditToRootTransform, &editPoint, &rootPoint);
 	    goto moveToPoint;
 	}
@@ -772,6 +775,7 @@ CmdMove(
 	    amountx = cmdParseCoord(w, "1l", TRUE, TRUE);
 	    amounty = cmdParseCoord(w, "1l", TRUE, FALSE);
 	}
+	if (cmdCoordFailed) return;
 
 	switch (indx)
 	{
@@ -943,6 +947,7 @@ CmdPaint(
 	Point editPoint, rootPoint;
 	editPoint.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
 	editPoint.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
+	if (cmdCoordFailed) return;
 	GeoTransPoint(&EditToRootTransform, &editPoint, &rootPoint);
 	CmdPaintEraseButton(w, &rootPoint, TRUE, FALSE);
 	return;
@@ -1283,6 +1288,11 @@ CmdPolygon(
     {
 	plist[i].p_x = cmdParseCoord(w, cmd->tx_argv[j++], FALSE, TRUE);
 	plist[i].p_y = cmdParseCoord(w, cmd->tx_argv[j++], FALSE, FALSE);
+    }
+    if (cmdCoordFailed)
+    {
+	freeMagic(plist);
+	return;
     }
 
     def->cd_flags |= CDMODIFIED | CDGETNEWSTAMP;
@@ -2901,6 +2911,17 @@ CmdDoProperty(
 			    while (!isspace(*value) && (*value != '\0')) value++;
 			}
 		    }
+		}
+		if (cmdCoordFailed)
+		{
+		    /* Bad coordinate value:  leave the property alone */
+		    if (proptype == PROPERTY_TYPE_PLANE)
+		    {
+			DBFreePaintPlane(plane);
+			TiFreePlane(plane);
+		    }
+		    freeMagic((char *)proprec);
+		    return;
 		}
 	    }
 	    cmdPropPut(def, cmd->tx_argv[argstart], proprec);

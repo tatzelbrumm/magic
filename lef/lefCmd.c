@@ -320,6 +320,7 @@ CmdLef(
 		    }
 		    else goto wrongNumArgs;
 		}
+		if (cmdCoordFailed) return;
 		LefWriteAll(selectedUse, lefTopCell, lefTech, lefHide, lefPinOnly,
 			    lefTopLayer, lefDoMaster, recurse);
 	    }
@@ -425,6 +426,7 @@ CmdLef(
 		else if (i != 2)	    /* Is argument a filename? */
 		    goto wrongNumArgs;
 	    }
+	    if (cmdCoordFailed) return;
             if (cargs != 2 && cargs != 3) goto wrongNumArgs;
             if (selectedUse == NULL)
             {

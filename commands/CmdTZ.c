@@ -1774,6 +1774,7 @@ CmdWire(
 		int value = 1;
 		if (cmd->tx_argc == 4)
 		    value = cmdParseCoord(w, cmd->tx_argv[3], TRUE, TRUE);
+		if (cmdCoordFailed) return;
 		WirePickType(WireType, (Point *)NULL, WireWidth - value);
 	    }
 	    else
@@ -1814,6 +1815,7 @@ CmdWire(
 		int value = 1;
 		if (cmd->tx_argc == 4)
 		    value = cmdParseCoord(w, cmd->tx_argv[3], TRUE, TRUE);
+		if (cmdCoordFailed) return;
 		WirePickType(WireType, (Point *)NULL, WireWidth + value);
 	    }
 	    else
@@ -1837,6 +1839,7 @@ CmdWire(
 		    goto badargs;
 		point.p_x = cmdParseCoord(w, cmd->tx_argv[3], FALSE, TRUE);
 		point.p_y = cmdParseCoord(w, cmd->tx_argv[4], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 		GeoTransPoint(&EditToRootTransform, &point, &rootPoint);
 		WireAddLeg((Rect *)NULL, &rootPoint, WIRE_HORIZONTAL);
 	    }
@@ -1854,6 +1857,7 @@ CmdWire(
 		    goto badargs;
 		point.p_x = cmdParseCoord(w, cmd->tx_argv[3], FALSE, TRUE);
 		point.p_y = cmdParseCoord(w, cmd->tx_argv[4], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 		GeoTransPoint(&EditToRootTransform, &point, &rootPoint);
 		WireAddLeg((Rect *)NULL, &rootPoint, WIRE_CHOOSE);
 	    }
@@ -1889,6 +1893,7 @@ CmdWire(
 		    return;
 		}
 		width = cmdParseCoord(w, cmd->tx_argv[3], TRUE, TRUE);
+		if (cmdCoordFailed) return;
 		WireAddContact(type, width);
 		return;
 	    }
@@ -1904,6 +1909,7 @@ CmdWire(
 	    {
 		point.p_x = cmdParseCoord(w, cmd->tx_argv[3], FALSE, TRUE);
 		point.p_y = cmdParseCoord(w, cmd->tx_argv[4], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 		GeoTransPoint(&EditToRootTransform, &point, &rootPoint);
 		WirePickType(-1, &rootPoint, 0);
 	    }
@@ -1937,6 +1943,7 @@ CmdWire(
 		}
 		else
 		    width = cmdParseCoord(w, cmd->tx_argv[3], TRUE, TRUE);
+		if (cmdCoordFailed) return;
 		WirePickType(type, (Point *)NULL, width);
 		return;
 	    }
@@ -1970,6 +1977,7 @@ CmdWire(
 		    goto badargs;
 		point.p_x = cmdParseCoord(w, cmd->tx_argv[3], FALSE, TRUE);
 		point.p_y = cmdParseCoord(w, cmd->tx_argv[4], FALSE, FALSE);
+		if (cmdCoordFailed) return;
 		GeoTransPoint(&EditToRootTransform, &point, &rootPoint);
 		WireAddLeg((Rect *)NULL, &rootPoint, WIRE_VERTICAL);
 	    }
@@ -1998,6 +2006,7 @@ CmdWire(
 	    else
 	    {
 		width = cmdParseCoord(w, cmd->tx_argv[2], TRUE, TRUE);
+		if (cmdCoordFailed) return;
 		type =  WireGetType();
 		WirePickType(type, (Point *)NULL, width);
 		return;
@@ -2111,6 +2120,11 @@ CmdWire(
 			plist[i].p_y = cmdScaleCoord(w, cmd->tx_argv[j++],
 					FALSE, FALSE, 2);
 		    }
+		}
+		if (cmdCoordFailed)
+		{
+		    freeMagic(plist);
+		    return;
 		}
 
 		def->cd_flags |= CDMODIFIED | CDGETNEWSTAMP;

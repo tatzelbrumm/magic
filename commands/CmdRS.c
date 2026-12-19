@@ -976,6 +976,7 @@ CmdSelect(
 				FALSE, TRUE);
 	    editPoint.p_y = cmdParseCoord(w, cmd->tx_argv[cmd->tx_argc - 1],
 				FALSE, FALSE);
+	    if (cmdCoordFailed) return;
 	    GeoTransPoint(&EditToRootTransform, &editPoint, &atPoint);
 	    /* After registering "doat", ignore the arguments */
 	    cmd->tx_argc -= 3;
@@ -1177,6 +1178,7 @@ CmdSelect(
 		p.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
 		p.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
 	    }
+	    if (cmdCoordFailed) return;
 
 	    /* Erase first, then recompute the transform */
 	    GeoTransRect(&SelectUse->cu_transform, &SelectDef->cd_bbox, &selarea);
@@ -2421,6 +2423,7 @@ CmdSetLabel(
 		offset.p_x = cmdScaleCoord(w, cmd->tx_argv[argstart + 1], TRUE, TRUE, 8);
 		offset.p_y = cmdScaleCoord(w, cmd->tx_argv[argstart + 2], TRUE, FALSE, 8);
 	    }
+	    if (cmdCoordFailed) return;
 	    if (doDefault)
 	    {
 		if (locargc == 2)
@@ -2515,6 +2518,7 @@ CmdSetLabel(
 		    rect.r_ytop = cmdScaleCoord(w, cmd->tx_argv[argstart + 4],
 				TRUE, FALSE, 1);
 		}
+		if (cmdCoordFailed) return;
 		if ((locargc == 3) || (locargc == 6))
 		    SelEnumLabelsMirror(&DBAllTypeBits, TRUE, (bool *)NULL,
 				cmdLabelRectFunc, (ClientData)&rect);
@@ -3281,6 +3285,7 @@ CmdStretch(
 	    amountx = cmdParseCoord(w, "1l", TRUE, TRUE);
 	    amounty = cmdParseCoord(w, "1l", TRUE, FALSE);
 	}
+	if (cmdCoordFailed) return;
 
 	switch (indx)
 	{

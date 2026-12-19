@@ -177,8 +177,12 @@ wrongNumArgs:
 	    PlowSetBound(editDef, &editBox, rootDef, &rootBox);
 	    break;
 	case PLOWHORIZON:
-	    if (cmd->tx_argc == 3) PlowJogHorizon = cmdParseCoord(w,
-			cmd->tx_argv[2], TRUE, TRUE);
+	    if (cmd->tx_argc == 3)
+	    {
+		distance = cmdParseCoord(w, cmd->tx_argv[2], TRUE, TRUE);
+		if (cmdCoordFailed) return;
+		PlowJogHorizon = distance;
+	    }
 	    else if (cmd->tx_argc != 2) goto wrongNumArgs;
 
 	    if (PlowJogHorizon == INFINITY)
@@ -239,6 +243,7 @@ wrongNumArgs:
 		    }
 		}
 		else distance = 1;
+		if (cmdCoordFailed) return;
 
 		switch (dir)
 		{

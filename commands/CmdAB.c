@@ -814,6 +814,7 @@ CmdBox(
 	    r.r_ybot = cmdParseCoord(w, cmd->tx_argv[argc - 3], FALSE, FALSE);
 	    r.r_xtop = cmdParseCoord(w, cmd->tx_argv[argc - 2], FALSE, TRUE);
 	    r.r_ytop = cmdParseCoord(w, cmd->tx_argv[argc - 1], FALSE, FALSE);
+	    if (cmdCoordFailed) return;
 	}
 	else
 	{
@@ -1165,6 +1166,7 @@ CmdBox(
 	case BOX_CORNER:
 	    ll.p_x = cmdParseCoord(w, cmd->tx_argv[2], FALSE, TRUE);
 	    ll.p_y = cmdParseCoord(w, cmd->tx_argv[3], FALSE, FALSE);
+	    if (cmdCoordFailed) return;
 	    switch (direction)
 	    {
 		case GEO_SOUTHWEST:
@@ -1283,6 +1285,12 @@ badusage:
 	    }
 	    return;
     }
+
+    /*----------------------------------------------------------*/
+    /* Leave the box alone if a coordinate was not valid	*/
+    /*----------------------------------------------------------*/
+
+    if (cmdCoordFailed) return;
 
     /*----------------------------------------------------------*/
     /* Return to root coordinates, if working in edit coords	*/
