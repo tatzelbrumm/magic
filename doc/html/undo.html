@@ -50,6 +50,39 @@ Undo commands
       layout reads and writes, CIF, GDS, and LEF/DEF reads and
       writes. <P>
 
+      A change made to a cell property with the command
+      <B>property</B> (or <B>cellname property</B>) is recorded
+      like any other edit:  <B>undo</B> restores the previous value
+      of the property, or removes the property if it did not exist
+      before, and <B>redo</B> makes the change again.  Properties
+      that are set in any other way (for example, when a file is
+      read) are not recorded. <P>
+
+      The following commands change the database but are not
+      recorded, and cannot be undone.  An <B>undo</B> given after
+      one of them does not reverse it;  it reverses the last
+      recorded command before it, without any message.
+      <UL>
+	 <LI> <B>element add</B>, <B>element delete</B>, and
+	      <B>element configure</B>.
+	 <LI> <B>cellname create</B>, <B>cellname rename</B>, and
+	      <B>cellname delete</B>.  The undo history is not adjusted
+	      when a cell is renamed or deleted;  after one of these
+	      two commands, do not rely on <B>undo</B> for anything
+	      that was done before it.
+	 <LI> <B>flatten</B>:  the new cell that it creates is not
+	      removed.
+      </UL>
+
+      The command <B>scalegrid</B> discards the undo history, because
+      the recorded positions refer to the previous internal grid.
+      After it, <B>undo</B> prints "Nothing more to undo". <P>
+
+      Each command is one step for <B>undo</B>, also when it is
+      executed by a script or a Tcl procedure.  A procedure that runs
+      many commands, such as a device generator, makes as many
+      steps. <P>
+
       The <B>print</B> option generates a stack trace of the top
       <I>count</I> events in the undo stack, in excruciating
       detail. <P>
@@ -77,6 +110,6 @@ Undo commands
     <TD> <A HREF=commands.html>Return to command index</A>
   </TR>
 </TABLE>
-<P><I>Last updated:</I> June 22, 2021 at 8:26pm <P>
+<P><I>Last updated:</I> December 18, 2026 at 11:00pm <P>
 </BODY>
 </HTML>
