@@ -321,7 +321,7 @@ DBWloadWindow(window, name, flags)
     /* The (UNNAMED) cell generally gets in the way, so delete it if	*/
     /* any new cell is loaded and (UNNAMED) has no contents.		*/
 
-    if (window->w_surfaceID == (ClientData)NULL)
+    if ((window == NULL) || (window->w_surfaceID == (ClientData)NULL))
 	deleteDef = NULL;
     else
     {
