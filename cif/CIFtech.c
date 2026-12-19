@@ -62,6 +62,23 @@ static bool cifGotLabels;	/* TRUE means some labels have been assigned
  */
 TileTypeBitMask CIFSolidBits;
 
+/* The following hold the contact cut border of each contact type in the
+ * default CIF output style (the first style in the technology file), as
+ * it is when the technology has just been read, and the factor
+ * cifDefaultMul / cifDefaultScale that converts it to magic internal
+ * units.  The factor starts as 1 / scalefactor of the style and is
+ * scaled by CIFTechOutputScale() whenever the technology is scaled to a
+ * new internal grid, together with the DRC rules.  The values are kept
+ * when another output style is loaded (cifStyleReload is TRUE while
+ * CIFLoadStyle() reads a style and brings it to the current grid, which
+ * does not scale the technology).  A cifDefaultScale of zero means that
+ * nothing has been recorded.  See CIFGetDefaultContactBorder().
+ */
+static int cifDefaultBorder[TT_MAXTYPES];
+static int cifDefaultMul = 1;
+static int cifDefaultScale = 0;
+static bool cifStyleReload = FALSE;
+
 /* Forward Declarations */
 
 void cifTechStyleInit(void);
@@ -402,6 +419,7 @@ CIFTechInit(void)
     }
     freeMagic1_end(&mm1);
     CIFStyleList = NULL;
+    cifDefaultScale = 0;
 }
 
 /*
@@ -1900,6 +1918,29 @@ CIFTechFinal(void)
 	}
 
     /*
+     * If this is the default style (the first one in the technology file)
+     * and the technology is being read (not a style that is loaded again
+     * with "cif ostyle"), record the border of each contact cut, so that
+     * it remains known after another style has been loaded in place of
+     * this one.
+     */
+    if ((cifDefaultScale == 0) && !cifStyleReload &&
+		(CIFStyleList != NULL) &&
+		!strcmp(style->cs_name, CIFStyleList->cs_name))
+    {
+	TileType t;
+
+	for (t = 0; t < TT_MAXTYPES; t++)
+	{
+	    cifDefaultBorder[t] = 0;
+	    if ((t < DBNumTypes) && DBIsContact(t))
+		CIFGetContactSize(t, NULL, NULL, &cifDefaultBorder[t]);
+	}
+	cifDefaultMul = 1;
+	cifDefaultScale = style->cs_scaleFactor;
+    }
+
+    /*
      * Find the largest reducer value which divides into all of the CIF values.
      */
 
@@ -2286,11 +2327,16 @@ CIFLoadStyle(
     cifTechNewStyle();
     CIFCurStyle->cs_name = stylename;
 
+    /* The style is read and scaled to the current grid;  the	*/
+    /* technology itself is not scaled (see cifDefaultBorder).	*/
+    cifStyleReload = TRUE;
+
     invcif = TechSectionGetMask("cifoutput", NULL);
     TechLoad(NULL, invcif);
 
     /* CIFTechFinal(); */  /* handled by TechLoad() */
     CIFTechOutputScale(DBLambda[0], DBLambda[1]);
+    cifStyleReload = FALSE;
 
     /* If the DRC section makes reference to CIF layers, then	*/
     /* we need to re-read the DRC section as well.		*/
@@ -2382,6 +2428,44 @@ CIFGetContactSize(
     return 0;
 }
 
+/*
+ * ----------------------------------------------------------------------------
+ *
+ * CIFGetDefaultContactBorder --
+ *
+ *   Find the amount by which a contact type extends past its contact cut
+ *   on each side, according to the "squares" (or "slots") operator in the
+ *   default CIF output style, which is the first style in the technology
+ *   file.  Unlike CIFGetContactSize(), this does not depend on the output
+ *   style that is current (see "cif ostyle"), so the result is a property
+ *   of the technology that does not change when a style without contact
+ *   cuts (e.g., one for fill generation) is selected.
+ *
+ * Results:
+ *	TRUE if "type" has a contact cut with a non-zero border in the
+ *	default style, FALSE otherwise.
+ *
+ * Side effects:
+ *	If TRUE, the border is returned as the ratio num / den in magic
+ *	internal units.  The ratio follows every scaling of the technology
+ *	(CIFTechOutputScale()), like the distances of the DRC rules.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+bool
+CIFGetDefaultContactBorder(
+    TileType type,
+    int *num,
+    int *den)
+{
+    if ((cifDefaultScale <= 0) || (cifDefaultBorder[type] <= 0)) return FALSE;
+
+    *num = cifDefaultBorder[type] * cifDefaultMul;
+    *den = cifDefaultScale;
+    return TRUE;
+}
+
 
 /*
  * ----------------------------------------------------------------------------
@@ -2435,6 +2519,21 @@ CIFTechOutputScale(
     BloatData *bloats;
     BridgeData *bridge;
     bool has_odd_space = FALSE;
+
+    /* Keep the recorded contact borders of the default style in step	*/
+    /* with the technology (an exact ratio, in lowest terms).		*/
+
+    if (!cifStyleReload && (cifDefaultScale > 0) && (n > 0) && (d > 0))
+    {
+	cifDefaultMul *= d;
+	cifDefaultScale *= n;
+	lgcf = FindGCF(cifDefaultMul, cifDefaultScale);
+	if (lgcf > 1)
+	{
+	    cifDefaultMul /= lgcf;
+	    cifDefaultScale /= lgcf;
+	}
+    }
 
     if (ostyle == NULL) return;
 
