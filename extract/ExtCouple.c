@@ -554,6 +554,19 @@ extBasicOverlap(tile, dinfo, ecs)
  */
 #define EXT_OVERLAP_POINTS (5 * NP + 16)
 
+/* Overlap areas are integers counting quarters of a square internal unit.
+ * Half of a split tile has an area that is a multiple of 1/2, and where
+ * two 45-degree diagonals cross between grid points the pieces have areas
+ * that are multiples of 1/4, so the areas of all Manhattan and 45-degree
+ * geometry are exact.  A whole number of units would round each piece of
+ * a diagonal wire by up to half a unit, which does not average out.
+ * (A dlong then holds a single overlap of up to 2^61 square units.)
+ */
+#define EXT_OVERLAP_AREA_SCALE	4
+
+/* Convert an area "a" in the units above to square internal units */
+#define EXT_OVERLAP_AREA(a)	((double)(a) / EXT_OVERLAP_AREA_SCALE)
+
 typedef struct
 {
     double x, y;
@@ -562,7 +575,7 @@ typedef struct
 struct overlap
 {
     Rect		 o_clip;
-    dlong		 o_area;
+    dlong		 o_area;	/* In 1 / EXT_OVERLAP_AREA_SCALE units */
     PlaneMask		 o_pmask;
     TileTypeBitMask	 o_tmask;
     int			 o_npoints;
@@ -666,10 +679,11 @@ extClipOverlapTile(struct overlap *ov, Tile *tile, TileType dinfo)
  *	o_npoints > 0, the convex polygon in o_points.  Polygon vertices
  *	where diagonals cross need not lie on the integer grid, so the
  *	polygon area is computed in floating point and rounded to the
- *	nearest whole unit area.
+ *	nearest 1 / EXT_OVERLAP_AREA_SCALE of a unit area.
  *
  * Results:
- *	Area of the overlap in internal units squared (0 if empty).
+ *	Area of the overlap in internal units squared, multiplied by
+ *	EXT_OVERLAP_AREA_SCALE (0 if empty).
  *
  * Side effects:
  *	None.
@@ -687,11 +701,12 @@ extOverlapArea(const struct overlap *ov)
     if (ov->o_npoints < 0) return (dlong)0;
     if (ov->o_npoints == 0)
 	return (dlong)(ov->o_clip.r_xtop - ov->o_clip.r_xbot) *
-		(dlong)(ov->o_clip.r_ytop - ov->o_clip.r_ybot);
+		(dlong)(ov->o_clip.r_ytop - ov->o_clip.r_ybot) *
+		EXT_OVERLAP_AREA_SCALE;
     for (i = 1; i + 1 < ov->o_npoints; i++)
 	area += (p[i].x - p[0].x) * (p[i + 1].y - p[0].y) -
 		(p[i].y - p[0].y) * (p[i + 1].x - p[0].x);
-    return (dlong)llround(fabs(area) * 0.5);
+    return (dlong)llround(fabs(area) * 0.5 * EXT_OVERLAP_AREA_SCALE);
 }
 
 struct sideoverlap
@@ -827,10 +842,12 @@ extAddOverlap(tbelow, dinfo, ecpls)
 	     * is shielded from the substrate by tbelow if the Tabove plane is
 	     * above the Tbelow plane).
 	     */
-	    rabove->nreg_cap -= ExtCurStyle->exts_areaCap[ta] * ov.o_area;
+	    rabove->nreg_cap -= ExtCurStyle->exts_areaCap[ta] *
+			EXT_OVERLAP_AREA(ov.o_area);
 	    if (CAP_DEBUG)
 		extNregAdjustCap(rabove,
-		    -(ExtCurStyle->exts_areaCap[ta] * ov.o_area),
+		    -(ExtCurStyle->exts_areaCap[ta] *
+		    EXT_OVERLAP_AREA(ov.o_area)),
 		    "obsolete_overlap");
 
 	} else if (CAP_DEBUG)
@@ -847,10 +864,11 @@ extAddOverlap(tbelow, dinfo, ecpls)
 
 	/* Add the overlap capacitance to the table */
 	c = extGetCapValue(he);
-	c += ExtCurStyle->exts_overlapCap[ta][tb] * ov.o_area;
+	c += ExtCurStyle->exts_overlapCap[ta][tb] *
+		EXT_OVERLAP_AREA(ov.o_area);
 	if (CAP_DEBUG)
 	    extAdjustCouple(he, ExtCurStyle->exts_overlapCap[ta][tb] *
-		ov.o_area, "overlap");
+		EXT_OVERLAP_AREA(ov.o_area), "overlap");
 	extSetCapValue(he, c);
     }
     return (0);
@@ -874,7 +892,8 @@ extSubtractOverlap(tile, dinfo, ov)
 	TITORECT(tile, &r);
 	GEOCLIP(&r, &ov->o_clip);
 	if ((r.r_xtop <= r.r_xbot) || (r.r_ytop <= r.r_ybot)) return (0);
-	area = (dlong)(r.r_xtop - r.r_xbot) * (dlong)(r.r_ytop - r.r_ybot);
+	area = (dlong)(r.r_xtop - r.r_xbot) * (dlong)(r.r_ytop - r.r_ybot) *
+		EXT_OVERLAP_AREA_SCALE;
     }
     else
     {
@@ -911,7 +930,8 @@ extSubtractOverlap2(tile, dinfo, ov)
 	TITORECT(tile, &r);
 	GEOCLIP(&r, &ov->o_clip);
 	if ((r.r_xtop <= r.r_xbot) || (r.r_ytop <= r.r_ybot)) return (0);
-	area = (dlong)(r.r_xtop - r.r_xbot) * (dlong)(r.r_ytop - r.r_ybot);
+	area = (dlong)(r.r_xtop - r.r_xbot) * (dlong)(r.r_ytop - r.r_ybot) *
+		EXT_OVERLAP_AREA_SCALE;
 	ttype = TiGetTypeExact(tile);
 
 	/* This tile shields everything below */
@@ -2000,7 +2020,8 @@ extSideOverlap(tp, dinfo, esws)
 
     TITORECT(tp, &ov.o_clip);
     GEOCLIP(&ov.o_clip, esws->area);
-    areaTotal = (dlong)GEO_WIDTH(&ov.o_clip) * GEO_HEIGHT(&ov.o_clip);
+    areaTotal = (dlong)GEO_WIDTH(&ov.o_clip) * GEO_HEIGHT(&ov.o_clip) *
+		EXT_OVERLAP_AREA_SCALE;
     areaAccountedFor = 0;
  
     ta = TiGetType(bp->b_inside);
@@ -2055,7 +2076,7 @@ extSideOverlap(tp, dinfo, esws)
 		}
 	    }
 	    if (rtp != rbp)
-		cap += e->ec_cap * ov.o_area;
+		cap += e->ec_cap * EXT_OVERLAP_AREA(ov.o_area);
 
 	    areaAccountedFor += ov.o_area;
 	}
@@ -2085,7 +2106,8 @@ extSideOverlap(tp, dinfo, esws)
 
 	    afrac = (double)areaAccountedFor / (double)areaTotal;
 	    subcap = (ExtCurStyle->exts_perimCap[ta][outtype] *
-			MIN(areaAccountedFor, length));
+			EXT_OVERLAP_AREA(MIN(areaAccountedFor,
+			(dlong)length * EXT_OVERLAP_AREA_SCALE)));
 	    rbp->nreg_cap -= subcap;
 	    /* Ignore residual error at ~zero zeptoFarads.  Probably	*/
 	    /* there should be better handling of round-off here.	*/
