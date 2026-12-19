@@ -33,8 +33,10 @@ Background design rule checker control and status.
 	   <DD> Run checker and wait for it to complete
 	   <DT> <B>check</B>
 	   <DD> Recheck area under box in all cells
-	   <DT> <B>count</B>
-	   <DD> Count and report error tiles in the edit cell.
+	   <DT> <B>count</B> [<B>total</B>]
+	   <DD> Count and report error tiles in the edit cell.  If there
+		are none and the checker is enabled, report a total of
+		zero instead.  With <B>total</B>, report only the total.
 	   <DT> <B>euclidean on</B>|<B>off</B>
 	   <DD> Enable/disable Euclidean geometry checking
 	   <DT> <B>find</B> [<I>nth</I>|<I>text</I>]
