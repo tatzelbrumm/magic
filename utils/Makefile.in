@@ -29,3 +29,9 @@ include ${MAGICSRC}/rules.mak
 # every other compile command line, so ccache/sccache keys stay stable).  Apply
 # them just here, target-specifically.
 buildinfo.o: DFLAGS += ${DFLAGS_MAGICVERSION}
+
+# The version and revision defines are read from the VERSION file, so
+# buildinfo.o must be recompiled when that file changes (as magic.tcl and
+# tclmagic.o are, see tcltk/Makefile.in).  Otherwise an existing build tree
+# keeps reporting the revision of its first build after the source is updated.
+buildinfo.o: ${MAGICSRC}/VERSION
