@@ -1072,6 +1072,8 @@ extern int  DBFontChar();
 extern void DBFontInitCurves();
 extern void DBUndoEraseLabel();
 extern void DBUndoPutLabel();
+extern void DBUndoEraseProp();
+extern void DBUndoPutProp();
 extern bool DBCellRename();
 extern bool DBCellDelete();
 extern int  DBCellSrArea();

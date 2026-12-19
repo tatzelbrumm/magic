@@ -2401,6 +2401,46 @@ parsepositions:
 /*
  * ----------------------------------------------------------------------------
  *
+ * cmdPropPut ---
+ *
+ * Set a property of a cell def to a new value (or remove the property,
+ * if the value is NULL) like DBPropPut(), and record the change for undo.
+ *
+ * Results:
+ *	None.
+ *
+ * Side effects:
+ *	See DBPropPut().  Updates the undo list.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+void
+cmdPropPut(
+    CellDef *def,
+    char *name,
+    PropertyRecord *proprec)
+{
+    PropertyRecord *oldrec;
+    bool propfound;
+
+    /* DBPropPut() does not change a read-only cell, so there is
+     * nothing to undo in that case.
+     */
+    if (!(def->cd_flags & CDNOEDIT))
+    {
+	oldrec = DBPropGet(def, name, &propfound);
+	if (propfound && (oldrec != NULL))
+	    DBUndoEraseProp(def, name, oldrec);
+	if (proprec != NULL)
+	    DBUndoPutProp(def, name, proprec);
+    }
+    DBPropPut(def, name, proprec);
+}
+
+/*
+ * ----------------------------------------------------------------------------
+ *
  * CmdDoProperty ---
  *
  * This is the core of the CmdProperty function, separated out so that
@@ -2662,7 +2702,7 @@ CmdDoProperty(
 	    proptype = PROPERTY_TYPE_PLANE;
 
 	if (strlen(cmd->tx_argv[argstart + 1]) == 0)
-	    DBPropPut(def, cmd->tx_argv[argstart], NULL);
+	    cmdPropPut(def, cmd->tx_argv[argstart], NULL);
 	else
 	{
 	    if (proptype == PROPERTY_TYPE_STRING)
@@ -2863,7 +2903,7 @@ CmdDoProperty(
 		    }
 		}
 	    }
-	    DBPropPut(def, cmd->tx_argv[argstart], proprec);
+	    cmdPropPut(def, cmd->tx_argv[argstart], proprec);
 	}
 	def->cd_flags |= (CDMODIFIED | CDGETNEWSTAMP);
     }

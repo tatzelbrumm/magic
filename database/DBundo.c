@@ -37,12 +37,14 @@ static char rcsid[] __attribute__ ((unused)) = "$Header: /usr/cvsroot/magic-8.0/
 #include "utils/utils.h"
 #include "drc/drc.h"
 #include "utils/signals.h"
+#include "cif/CIFint.h"
 
 /***
  *** Identifiers for each of the clients defined here
  ***/
 UndoType dbUndoIDPaint, dbUndoIDSplit, dbUndoIDJoin;
 UndoType dbUndoIDPutLabel, dbUndoIDEraseLabel;
+UndoType dbUndoIDPutProp, dbUndoIDEraseProp;
 UndoType dbUndoIDOpenCell, dbUndoIDCloseCell;
 UndoType dbUndoIDCellUse;
 
@@ -57,6 +59,9 @@ void dbUndoSplitForw(), dbUndoSplitBack();
 
     /* Labels */
 void dbUndoLabelForw(), dbUndoLabelBack();
+
+    /* Properties */
+void dbUndoPropForw(), dbUndoPropBack();
 
     /* Change in edit cell def */
 void dbUndoOpenCell(), dbUndoCloseCell();
@@ -151,6 +156,14 @@ DBUndoInit()
     dbUndoIDEraseLabel = UndoAddClient(nullProc, nullProc,
 			(UndoEvent *(*)()) NULL, (int (*)()) NULL,
 			dbUndoLabelBack, dbUndoLabelForw, "erase label");
+
+    /* Properties */
+    dbUndoIDPutProp = UndoAddClient(nullProc, nullProc,
+			(UndoEvent *(*)()) NULL, (int (*)()) NULL,
+			dbUndoPropForw, dbUndoPropBack, "put property");
+    dbUndoIDEraseProp = UndoAddClient(nullProc, nullProc,
+			(UndoEvent *(*)()) NULL, (int (*)()) NULL,
+			dbUndoPropBack, dbUndoPropForw, "erase property");
 
     /*
      * Changes in the current target cell of undo for paint/erase/labels.
@@ -579,6 +592,304 @@ dbUndoLabelBack(up)
      */
     if (up->lue_type == TT_SPACE)
 	dbUndoUndid = TRUE;
+}
+
+/*
+ * ============================================================================
+ *
+ *				PROPERTIES
+ *
+ * ============================================================================
+ */
+
+/*
+ * Undo event for a property.  The undo package frees an event as a single
+ * block, so the event can not point to anything:  it holds a copy of the
+ * value followed by the property name.  For a plane property the value is
+ * the array of rectangles covering the non-space tiles of the plane.
+ */
+
+typedef struct
+{
+    int		prue_type;	/* Property type (prop_type) */
+    int		prue_len;	/* Property length (prop_len) */
+    int		prue_size;	/* Number of bytes used by the value */
+    char	prue_data[];	/* The value, then the name.  Flexible
+				 * array, must be last element.
+				 */
+} propUE;
+
+/*
+ * Compute the size of a propUE holding a value of n bytes and a
+ * name of m characters (not including the NULL byte)
+ */
+#define	propSize(n, m)	(sizeof (propUE) + n + m + 1)
+
+/*
+ * ----------------------------------------------------------------------------
+ *
+ * dbUndoPropCountFunc --
+ * dbUndoPropRectFunc --
+ *
+ * Filter functions for DBSrPaintArea(), used to count the non-space tiles
+ * of the plane of a plane property, and to copy their areas into an undo
+ * event.  The client data of the second one points to the position in the
+ * event where the next rectangle goes.
+ *
+ * Results:
+ *	Always return 0 to keep the search going.
+ *
+ * Side effects:
+ *	See above.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+int
+dbUndoPropCountFunc(tile, dinfo, count)
+    Tile *tile;
+    TileType dinfo;		/* (unused) */
+    int *count;
+{
+    (*count)++;
+    return 0;
+}
+
+int
+dbUndoPropRectFunc(tile, dinfo, dataptr)
+    Tile *tile;
+    TileType dinfo;		/* (unused) */
+    char **dataptr;
+{
+    Rect r;
+
+    TiToRect(tile, &r);
+    memcpy(*dataptr, (char *) &r, sizeof (Rect));
+    *dataptr += sizeof (Rect);
+    return 0;
+}
+
+/*
+ * ----------------------------------------------------------------------------
+ *
+ * dbUndoProp --
+ *
+ * Record on the undo list the value of a property.  This is the
+ * common part of DBUndoPutProp() and DBUndoEraseProp().
+ *
+ * Results:
+ *	None.
+ *
+ * Side effects:
+ *	Updates the undo list.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+void
+dbUndoProp(clientType, cellDef, name, proprec)
+    UndoType clientType;	/* dbUndoIDPutProp or dbUndoIDEraseProp */
+    CellDef *cellDef;		/* CellDef being modified */
+    char *name;			/* Name of the property */
+    PropertyRecord *proprec;	/* Value of the property */
+{
+    propUE *pup;
+    char *dataptr;
+    int size, count;
+
+    if (!UndoIsEnabled())
+	return;
+
+    switch (proprec->prop_type)
+    {
+	case PROPERTY_TYPE_STRING:
+	    size = strlen(proprec->prop_value.prop_string) + 1;
+	    break;
+	case PROPERTY_TYPE_INTEGER:
+	case PROPERTY_TYPE_DIMENSION:
+	    size = proprec->prop_len * sizeof (int);
+	    break;
+	case PROPERTY_TYPE_DOUBLE:
+	    size = proprec->prop_len * sizeof (dlong);
+	    break;
+	case PROPERTY_TYPE_PLANE:
+	    count = 0;
+	    (void) DBSrPaintArea((Tile *) NULL, proprec->prop_value.prop_plane,
+			&TiPlaneRect, &CIFSolidBits, dbUndoPropCountFunc,
+			(ClientData) &count);
+	    size = count * sizeof (Rect);
+	    break;
+	default:
+	    return;
+    }
+
+    if (cellDef != dbUndoLastCell) dbUndoEdit(cellDef);
+    pup = (propUE *) UndoNewEvent(clientType,
+			(unsigned) propSize(size, strlen(name)));
+    if (pup == (propUE *) NULL)
+	return;
+
+    pup->prue_type = proprec->prop_type;
+    pup->prue_len = proprec->prop_len;
+    pup->prue_size = size;
+    switch (proprec->prop_type)
+    {
+	case PROPERTY_TYPE_STRING:
+	    memcpy(pup->prue_data, proprec->prop_value.prop_string, size);
+	    break;
+	case PROPERTY_TYPE_INTEGER:
+	case PROPERTY_TYPE_DIMENSION:
+	    memcpy(pup->prue_data, (char *) proprec->prop_value.prop_integer,
+			size);
+	    break;
+	case PROPERTY_TYPE_DOUBLE:
+	    memcpy(pup->prue_data, (char *) proprec->prop_value.prop_double,
+			size);
+	    break;
+	case PROPERTY_TYPE_PLANE:
+	    dataptr = pup->prue_data;
+	    (void) DBSrPaintArea((Tile *) NULL, proprec->prop_value.prop_plane,
+			&TiPlaneRect, &CIFSolidBits, dbUndoPropRectFunc,
+			(ClientData) &dataptr);
+	    break;
+    }
+    strcpy(pup->prue_data + size, name);
+}
+
+/*
+ * ----------------------------------------------------------------------------
+ *
+ * DBUndoPutProp --
+ *
+ * Record on the undo list the setting of a property to a new value.
+ * If the property had a value before, the caller records its removal
+ * first, with DBUndoEraseProp().
+ *
+ * Results:
+ *	None.
+ *
+ * Side effects:
+ *	Updates the undo list.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+void
+DBUndoPutProp(cellDef, name, proprec)
+    CellDef *cellDef;		/* CellDef being modified */
+    char *name;			/* Name of the property */
+    PropertyRecord *proprec;	/* The new value */
+{
+    dbUndoProp(dbUndoIDPutProp, cellDef, name, proprec);
+}
+
+/*
+ * ----------------------------------------------------------------------------
+ *
+ * DBUndoEraseProp --
+ *
+ * Record on the undo list the removal of an existing property
+ *
+ * Results:
+ *	None.
+ *
+ * Side effects:
+ *	Updates the undo list.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+void
+DBUndoEraseProp(cellDef, name, proprec)
+    CellDef *cellDef;		/* CellDef being modified */
+    char *name;			/* Name of the property */
+    PropertyRecord *proprec;	/* The value being removed */
+{
+    dbUndoProp(dbUndoIDEraseProp, cellDef, name, proprec);
+}
+
+/*
+ * ----------------------------------------------------------------------------
+ *
+ * dbUndoPropForw --
+ * dbUndoPropBack --
+ *
+ * Play forward/backward a property undo event.
+ *
+ * Results:
+ *	None.
+ *
+ * Side effects:
+ *	Modifies the database.
+ *
+ * ----------------------------------------------------------------------------
+ */
+
+void
+dbUndoPropForw(up)
+    propUE *up;
+{
+    PropertyRecord *proprec;
+    Plane *plane;
+    Rect r;
+    int i;
+
+    if (dbUndoLastCell == NULL) return;
+
+    /* DBPropPut() does not change a read-only cell */
+    if (dbUndoLastCell->cd_flags & CDNOEDIT) return;
+
+    switch (up->prue_type)
+    {
+	case PROPERTY_TYPE_STRING:
+	    proprec = (PropertyRecord *) mallocMagic(
+			strPropertyRecordSize(up->prue_size - 1));
+	    memcpy(proprec->prop_value.prop_string, up->prue_data,
+			up->prue_size);
+	    break;
+	case PROPERTY_TYPE_INTEGER:
+	case PROPERTY_TYPE_DIMENSION:
+	    proprec = (PropertyRecord *) mallocMagic(
+			intPropertyRecordSize(up->prue_len));
+	    memcpy((char *) proprec->prop_value.prop_integer, up->prue_data,
+			up->prue_size);
+	    break;
+	case PROPERTY_TYPE_DOUBLE:
+	    proprec = (PropertyRecord *) mallocMagic(
+			dlongPropertyRecordSize(up->prue_len));
+	    memcpy((char *) proprec->prop_value.prop_double, up->prue_data,
+			up->prue_size);
+	    break;
+	case PROPERTY_TYPE_PLANE:
+	    proprec = (PropertyRecord *) mallocMagic(sizeof (PropertyRecord));
+	    plane = DBNewPlane((ClientData) TT_SPACE);
+	    proprec->prop_value.prop_plane = plane;
+	    for (i = 0; i < up->prue_size; i += sizeof (Rect))
+	    {
+		memcpy((char *) &r, up->prue_data + i, sizeof (Rect));
+		DBPaintPlane(plane, &r, CIFPaintTable, (PaintUndoInfo *) NULL);
+	    }
+	    break;
+	default:
+	    return;
+    }
+    proprec->prop_type = up->prue_type;
+    proprec->prop_len = up->prue_len;
+
+    /* As in the "property" command, the cell is marked as modified */
+    DBPropPut(dbUndoLastCell, up->prue_data + up->prue_size, proprec);
+    dbUndoLastCell->cd_flags |= (CDMODIFIED | CDGETNEWSTAMP);
+}
+
+void
+dbUndoPropBack(up)
+    propUE *up;
+{
+    if (dbUndoLastCell == NULL) return;
+    if (dbUndoLastCell->cd_flags & CDNOEDIT) return;
+    DBPropPut(dbUndoLastCell, up->prue_data + up->prue_size,
+		(PropertyRecord *) NULL);
+    dbUndoLastCell->cd_flags |= (CDMODIFIED | CDGETNEWSTAMP);
 }
 
 /*
