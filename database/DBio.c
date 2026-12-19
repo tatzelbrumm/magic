@@ -3243,7 +3243,7 @@ dbReadProperties(cellDef, line, len, f, scalen, scaled)
     char propertytype[32], propertyname[128], propertyvalue[2049];
     PropertyRecord *proprec;
     char *storedvalue, *pvalueptr;
-    int ntok, option, proplen;
+    int ntok, option, proplen, linelen;
     unsigned int noeditflag;
     char *pptr;
     int numvals, ival;
@@ -3259,7 +3259,6 @@ dbReadProperties(cellDef, line, len, f, scalen, scaled)
     cellDef->cd_flags &= ~CDNOEDIT;
 
     /* Get first property line */
-    line[len - 1] = 'X';
     if (dbFgets(line, len, f) == NULL) return (FALSE);
 
     while (TRUE)
@@ -3293,44 +3292,48 @@ dbReadProperties(cellDef, line, len, f, scalen, scaled)
 	pvalueptr = &propertyvalue[0];
 
 	/* Handle string overflows in property values.  If "line" was	*/
-	/* filled completely by dbFgets() without finding a newline,	*/
-	/* then the property value scanned above was cut off where	*/
-	/* "line" was cut off, and more of it remains to be read.	*/
-	/* Keep appending 2048-byte chunks, always writing the next	*/
-	/* chunk at the current end of the string (per strlen()), until	*/
-	/* a chunk is read that is not itself cut off at the boundary.	*/
-	/* (Code issue corrected by Claude Opus, 8/26/2026)		*/
+	/* filled by dbFgets() and does not end with a newline, then	*/
+	/* the line was longer than the line buffer, the property	*/
+	/* value scanned above was cut off where "line" was cut off,	*/
+	/* and the rest of it is read here.  (As in dbReadUse(), this	*/
+	/* is done directly and not with dbFgets(), which would skip	*/
+	/* text starting with '#'.)  A line that fills the buffer	*/
+	/* exactly, newline included, is complete.  dbFgets() reads at	*/
+	/* most len - 1 characters and does not store a '\r', so a	*/
+	/* line that was cut off has len - 1 characters, or len - 2 if	*/
+	/* the last character read was the '\r' of a CR-LF line end.	*/
+	/* A shorter line is complete, also when it does not end with	*/
+	/* a newline (the end of the file, or a NUL byte in the line).	*/
+	/* Like the value scanned above, the value does not include	*/
+	/* the newline.							*/
 
-	if (line[len - 1] == '\0')
+	linelen = strlen(line);
+	if ((linelen >= len - 2) && (line[linelen - 1] != '\n'))
 	{
 	    int curlen = strlen(pvalueptr);
+	    int size = curlen + 2048;
+	    int c;
 
-	    while (TRUE)
+	    pvalueptr = (char *)mallocMagic(size);
+	    strcpy(pvalueptr, propertyvalue);
+
+	    while ((c = FGETC(f)) != EOF)
 	    {
-		char *newpvalue;
-		int newsize = curlen + 2048;
-
-		newpvalue = (char *)mallocMagic(newsize);
-		strcpy(newpvalue, pvalueptr);
-		if (pvalueptr != &propertyvalue[0])
-		    freeMagic(pvalueptr);
-		pvalueptr = newpvalue;
-
-		/* Sentinel:  detect whether dbFgets() fills this	*/
-		/* entire new chunk, meaning there is still more to	*/
-		/* read.						*/
-
-		*(pvalueptr + newsize - 1) = 'X';
-		if (dbFgets(pvalueptr + curlen, 2048, f) == NULL)
+		if (c == '\r') continue;
+		if (c == '\n') break;
+		if (curlen + 1 >= size)
 		{
-		    /* Oops, hit end-of-file in the middle of a property */
+		    char *newpvalue;
+
+		    size *= 2;
+		    newpvalue = (char *)mallocMagic(size);
+		    memcpy(newpvalue, pvalueptr, curlen);
 		    freeMagic(pvalueptr);
-		    cellDef->cd_flags |= noeditflag;
-		    return (TRUE);
+		    pvalueptr = newpvalue;
 		}
-		if (*(pvalueptr + newsize - 1) != '\0') break;
-		curlen = strlen(pvalueptr);
+		pvalueptr[curlen++] = c;
 	    }
+	    pvalueptr[curlen] = '\0';
 
 	    /* "pvalueptr" now points to a string containing the complete
 	     * property value.
@@ -3703,7 +3706,6 @@ dbReadProperties(cellDef, line, len, f, scalen, scaled)
 	}
 
 nextproperty:
-	line[len - 1] = 'X';
 	if (dbFgets(line, len, f) == NULL)
 	    break;
     }
