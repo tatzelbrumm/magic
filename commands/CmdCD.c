@@ -4901,6 +4901,7 @@ cmdDumpParseArgs(
     Point childPoint, editPoint, rootPoint;
     CellDef *def, *rootDef, *editDef;
     bool hasChild, hasRoot, hasTrans;
+    bool newDef = FALSE;
     Rect rootBox, bbox;
     const Transform *tx_cell;
     Transform trans_cell;
@@ -4952,7 +4953,10 @@ cmdDumpParseArgs(
 
     def = DBCellLookDef(cellnameptr);
     if (def == (CellDef *) NULL)
+    {
 	def = DBCellNewDef(cellnameptr);
+	newDef = TRUE;
+    }
 
     if (fullpathname != NULL)
     {
@@ -4983,6 +4987,7 @@ cmdDumpParseArgs(
 		}
 		TxError("Renaming cell to \"%s\" to avoid conflict.\n", newcellname);
 		def = DBCellNewDef(newcellname);
+		newDef = TRUE;
 		StrDup(&def->cd_file, fullpathname);
 		freeMagic(newcellname);
 	    }
@@ -5002,7 +5007,19 @@ cmdDumpParseArgs(
      */
     def->cd_flags &= ~CDNOTFOUND;
     if (!DBCellRead(def, TRUE, TRUE, NULL))
+    {
+	/*
+	 * If the cell was created above only to look for its file,
+	 * and no file was found, then remove it again.  Otherwise an
+	 * empty cell of that name stays in the database, and is written
+	 * to disk by "writeall force".  (DBCellDeleteDef() looks up the
+	 * cell by name, so the cell must be known by that name.)
+	 */
+	if (newDef && !(def->cd_flags & CDAVAILABLE)
+		    && (DBCellLookDef(def->cd_name) == def))
+	    (void) DBCellDeleteDef(def);
 	return (FALSE);
+    }
     DBReComputeBbox(def);
     dummy->cu_def = def;
     dummy->cu_transform = GeoIdentityTransform;
