@@ -516,7 +516,29 @@ CmdLoad(
 	DBWloadWindow((noWindow == TRUE) ? NULL : w, cmd->tx_argv[1], flags);
 	DBVerbose = saveVerbose;
 
-	if ((n > 1) || (d > 1))
+	if (noWindow && ((n > 1) || (d > 1)))
+	{
+	    /* The cell is not in any window, so there is nothing to	*/
+	    /* expand.  Read all of its subcells now, so that they are	*/
+	    /* scaled, too, and then put back the scaling factor as	*/
+	    /* below.							*/
+
+	    CellUse dummy;
+	    char *rootname = strrchr(cmd->tx_argv[1], '/');
+
+	    rootname = (rootname == NULL) ? cmd->tx_argv[1] : rootname + 1;
+	    dummy.cu_def = DBCellLookDef(rootname);
+	    if (dummy.cu_def != (CellDef *) NULL)
+	    {
+		TxPrintf("Recursively reading all cells at new scale.\n");
+		(void) DBCellReadArea(&dummy, &dummy.cu_def->cd_bbox, FALSE);
+	    }
+
+	    DBLambda[0] *= n;
+	    DBLambda[1] *= d;
+	    ReduceFraction(&DBLambda[0], &DBLambda[1]);
+	}
+	else if ((n > 1) || (d > 1))
 	{
             CellUse *topuse = (CellUse *)w->w_surfaceID;
 
