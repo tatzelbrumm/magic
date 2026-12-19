@@ -3252,9 +3252,14 @@ drcRectOnly(argc, argv)
  *
  * Find the amount by which a contact type extends past its contact cut
  * on each side, according to the "squares" (or "slots") operator in the
- * current CIF output style.  This is the amount of surround already
+ * default CIF output style.  This is the amount of surround already
  * included in the contact type, and is generally a fraction of a magic
  * internal unit, so it is returned as a ratio num / den.
+ *
+ * The default style (the first one in the technology file) is used and
+ * not the current one, because the rule distances in the technology file
+ * were reduced by a fixed border, and the result of a check must not
+ * change when a different output style is selected with "cif ostyle".
  *
  * Results:
  *	TRUE if "type" is a contact type with a non-zero border, FALSE
@@ -3269,22 +3274,14 @@ drcRectOnly(argc, argv)
 bool
 drcGetContactBorder(
     TileType type,
-    int *num,		/* Border in CIF units */
-    int *den)		/* CIF units per magic internal unit */
+    int *num,		/* Border in magic internal units, */
+    int *den)		/* as the ratio num / den */
 {
-    int border = 0;
-
     *num = 0;
     *den = 1;
 
-    if (CIFCurStyle == NULL) return FALSE;
     if (!DBIsContact(type)) return FALSE;
-    if (CIFGetContactSize(type, NULL, NULL, &border) == 0) return FALSE;
-    if (border <= 0) return FALSE;
-
-    *num = border;
-    *den = CIFCurStyle->cs_scaleFactor;
-    return TRUE;
+    return CIFGetDefaultContactBorder(type, num, den);
 }
 
 /*

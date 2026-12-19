@@ -176,6 +176,14 @@ Background design rule checker control and status.
       and design rule checkers assume Manhattan distances when checking
       rules. <P>
 
+      With Euclidean checking, corner distances of spacing and surround
+      rules on a contact type that represents a contact cut are measured
+      to the corner of the cut.  The position of the cut inside the
+      contact type is taken from the "squares" (or "slots") operator of
+      the first (default) style of the technology file's <B>cifoutput</B>
+      section.  It does not depend on the output style selected with the
+      <B>cif ostyle</B> command. <P>
+
       The remaining options are relativly obscure and unlikely to be
       useful to the typical end-user.</P>
    </BLOCKQUOTE>

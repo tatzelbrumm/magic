@@ -94,5 +94,6 @@ extern LinkedRect *PaintPolygon(Point *pointlist, int number, Plane *plane, Pain
 
 /* C99 compat */
 extern int CIFGetContactSize(TileType type, int *edge, int *spacing, int *border);
+extern bool CIFGetDefaultContactBorder(TileType type, int *num, int *den);
 
 #endif /* _MAGIC__CIF__CIF_H */
