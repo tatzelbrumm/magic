@@ -4082,7 +4082,7 @@ CmdDrc(
     bool	dolist = FALSE;
     bool	findonly;
     int		drc_start;
-    int		count_total;
+    int		count_total, count_found;
     LinkedIndex *DRCSaveRules = NULL;
     DRCCountList *dcl;
     int argc = cmd->tx_argc;
@@ -4227,8 +4227,10 @@ CmdDrc(
 	    rootUse = (CellUse *) window->w_surfaceID;
 	    dcl = DRCCount(rootUse, &rootArea, doforall);
 	    free_magic1_t mm1 = freeMagic1_init();
+	    count_found = 0;
 	    while (dcl != NULL)
 	    {
+		count_found += dcl->dcl_count;
 		if (count_total >= 0)
 		    count_total += dcl->dcl_count;
 		else
@@ -4268,7 +4270,9 @@ CmdDrc(
 		    Tcl_SetObjResult(magicinterp, Tcl_NewIntObj(count_total));
 		else
 		{
-		    if ((DRCBackGround != DRC_SET_OFF) && (count_total == -1))
+		    /* No cell was reported:  say that there are no errors */
+		    if ((DRCBackGround != DRC_SET_OFF) && (count_total == -1)
+				&& (count_found == 0))
 			count_total = 0;
 		    if (count_total >= 0)
 			TxPrintf("Total DRC errors found: %d\n", count_total);
@@ -4278,7 +4282,8 @@ CmdDrc(
 		Tcl_SetObjResult(magicinterp, lobj);
 
 #else
-	    if ((DRCBackGround != DRC_SET_OFF) && (count_total == -1))
+	    if ((DRCBackGround != DRC_SET_OFF) && (count_total == -1)
+			&& (count_found == 0))
 		count_total = 0;
 	    if (count_total >= 0)
 		TxPrintf("Total DRC errors found: %d\n", count_total);
