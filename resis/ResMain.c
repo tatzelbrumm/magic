@@ -825,6 +825,43 @@ resProcessQueue(
 /*
  *--------------------------------------------------------------------------
  *
+ * resNamePart --
+ *
+ * Make sure that a part of net "node" has a node with the name of the
+ * net.  The nodes of the part are those at the front of ResNodeList, up
+ * to (and not including) "last".  If none of them carries the name of
+ * the net (as the node of a port does), then the starting node of the
+ * part (the one with zero resistance) is given the name.
+ *
+ *  Results:  None.
+ *
+ *  Side Effects: May set the name of a node.
+ *
+ *--------------------------------------------------------------------------
+ */
+
+static void
+resNamePart(
+    ResExtNode	*node,
+    resNode	*last)
+{
+    resNode	*rn, *startNode;
+
+    startNode = NULL;
+    for (rn = ResNodeList; (rn != NULL) && (rn != last); rn = rn->rn_more)
+    {
+	if ((rn->rn_noderes == 0) && (startNode == NULL))
+	    startNode = rn;
+	if ((rn->rn_name != NULL) && !strcmp(rn->rn_name, node->name))
+	    return;
+    }
+    if ((startNode != NULL) && (startNode->rn_name == NULL))
+	startNode->rn_name = node->name;
+}
+
+/*
+ *--------------------------------------------------------------------------
+ *
  * resProcessParts --
  *
  * A net may be made of parts that are not connected together but have
@@ -832,10 +869,10 @@ resProcessQueue(
  * starting point has been processed, process each part that was not
  * reached, starting from the location given in its "node" record.
  * Each part gets a starting node of zero resistance.  If no node in
- * the part carries the name of the net (as a port does), then the
- * starting node is given the name of the net, so that the part is
- * joined to the rest of the net by name, as it is without R-C
- * extraction.
+ * a part carries the name of the net (as the node of a port does),
+ * then the starting node is given the name of the net, so that every
+ * part is joined to the rest of the net by name, as it is without
+ * R-C extraction.
  *
  *  Results:  None.
  *
@@ -850,14 +887,16 @@ resProcessParts(
     HashTable	*devNodeTable)
 {
     ResNodePart	first, *part;
-    resNode	*oldList, *rn, *startNode;
+    resNode	*oldList;
     Tile	*tile;
     TileType	ttype, dinfo;
     resInfo	*ri;
     int		pNum;
-    bool	named;
 
     if (node->parts == NULL) return;
+
+    /* The part that contains the starting point */
+    resNamePart(node, (resNode *)NULL);
 
     /* The part at the node's own location may not contain the start
      * point, so treat it like the other parts.
@@ -908,21 +947,8 @@ resProcessParts(
 	(void) ResEachTile(tile, devNodeTable);
 	resProcessQueue(devNodeTable);
 
-	/* Find the starting node of this part, and check for a node with
-	 * the net name.  Nodes of this part were added to the front of
-	 * ResNodeList.
-	 */
-	startNode = NULL;
-	named = FALSE;
-	for (rn = ResNodeList; (rn != NULL) && (rn != oldList); rn = rn->rn_more)
-	{
-	    if ((rn->rn_noderes == 0) && (startNode == NULL))
-		startNode = rn;
-	    if ((rn->rn_name != NULL) && !strcmp(rn->rn_name, node->name))
-		named = TRUE;
-	}
-	if (!named && (startNode != NULL) && (startNode->rn_name == NULL))
-	    startNode->rn_name = node->name;
+	/* Nodes of this part were added to the front of ResNodeList. */
+	resNamePart(node, oldList);
     }
 }
 
