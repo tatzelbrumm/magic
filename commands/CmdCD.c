@@ -1322,16 +1322,18 @@ CmdCellname(
 	    /* Unload the cell definition and free memory */
 	    /* Make sure selections are cleared or they may	*/
 	    /* contain references to the deleted cell def.	*/
+	    /* Events on the undo list may point to the deleted cell	*/
+	    /* def or to its uses, so the undo list is flushed.		*/
 	    if ((locargc == 4) && !strcmp(cmd->tx_argv[3 + ((dolist) ? 1 : 0)],
 			"-noprompt"))
 	    {
 		SelectClear();
-	        DBCellDelete(cellname, TRUE);
+	        if (DBCellDelete(cellname, TRUE)) UndoFlush();
 	    }
 	    else if (locargc == 3)
 	    {
 		SelectClear();
-	        DBCellDelete(cellname, FALSE);
+	        if (DBCellDelete(cellname, FALSE)) UndoFlush();
 	    }
 	    else
 		TxError("Delete cell command missing cellname\n");
