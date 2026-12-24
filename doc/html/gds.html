@@ -326,7 +326,11 @@ Read GDSII input or generate GDSII output.
 		 (see the "property" command) are handled separately.
 		 Property <B>LEFview</B> is neither written nor read, because
 		 it describes the view of the cell in magic and not the
-		 layout in the GDS file.
+		 layout in the GDS file.  Properties that magic keeps as a
+		 type other than string (<B>MASKHINTS_*</B>,
+		 <B>FIXED_BBOX</B>, <B>OBS_BBOX</B>, <B>GDS_START</B>,
+		 <B>GDS_BEGIN</B>, <B>GDS_END</B>) are not written, and are
+		 ignored if another program wrote them as a string.
 		 Use <B>properties no</B> if a GDS file must not contain
 		 property records.  The default is <B>yes</B>.
 	    <DT> <B>undefined</B> [<B>allow</B>|<B>disallow</B>]

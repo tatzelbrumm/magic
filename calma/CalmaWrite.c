@@ -1904,6 +1904,13 @@ calmaWriteUseFunc(
  *	"GDS_FILE", and a cell read from GDS has the layout that is in
  *	the file, so the property is not true for the cell read back.
  *
+ *	The other names are properties that magic uses itself and always
+ *	keeps as a type other than string ("MASKHINTS_*" as a plane, the
+ *	bounding boxes as dimensions, the file positions as doubles).
+ *	Only string properties are written, and everything read is set
+ *	as a string, so a record with one of these names was not written
+ *	by magic, and setting it would make a property of the wrong type.
+ *
  * Results:
  *	TRUE if the property is excluded, FALSE otherwise.
  *
@@ -1918,7 +1925,11 @@ CalmaPropertyExcluded(
     const char *name)
 {
     return ((!strcmp(name, "GDS_FILE")) || (!strcmp(name, "GDS_MAG_SOURCE"))
-		|| (!strcmp(name, "LEFview")));
+		|| (!strcmp(name, "LEFview"))
+		|| (!strncmp(name, "MASKHINTS_", 10))
+		|| (!strcmp(name, "FIXED_BBOX")) || (!strcmp(name, "OBS_BBOX"))
+		|| (!strcmp(name, "GDS_START")) || (!strcmp(name, "GDS_BEGIN"))
+		|| (!strcmp(name, "GDS_END")));
 }
 
 /*
