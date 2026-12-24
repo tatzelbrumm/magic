@@ -324,6 +324,9 @@ Read GDSII input or generate GDSII output.
 		 topmost cell are not written, since it has no instance.
 		 Property strings <B>GDS_FILE</B> and <B>GDS_MAG_SOURCE</B>
 		 (see the "property" command) are handled separately.
+		 Property <B>LEFview</B> is neither written nor read, because
+		 it describes the view of the cell in magic and not the
+		 layout in the GDS file.
 		 Use <B>properties no</B> if a GDS file must not contain
 		 property records.  The default is <B>yes</B>.
 	    <DT> <B>undefined</B> [<B>allow</B>|<B>disallow</B>]

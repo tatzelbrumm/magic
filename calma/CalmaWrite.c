@@ -1898,7 +1898,11 @@ calmaWriteUseFunc(
  *	Determine if a cell property is one that is never written to or
  *	read from GDS property records (see calmaOutCellProperties()).
  *	"GDS_FILE" and "GDS_MAG_SOURCE" record where the cell was read
- *	from and are set when the GDS file is read.
+ *	from and are set when the GDS file is read.  "LEFview" says that
+ *	the layout in memory is only an abstract view of the cell.  The
+ *	GDS output of such a cell is the full layout copied from its
+ *	"GDS_FILE", and a cell read from GDS has the layout that is in
+ *	the file, so the property is not true for the cell read back.
  *
  * Results:
  *	TRUE if the property is excluded, FALSE otherwise.
@@ -1913,7 +1917,8 @@ bool
 CalmaPropertyExcluded(
     const char *name)
 {
-    return ((!strcmp(name, "GDS_FILE")) || (!strcmp(name, "GDS_MAG_SOURCE")));
+    return ((!strcmp(name, "GDS_FILE")) || (!strcmp(name, "GDS_MAG_SOURCE"))
+		|| (!strcmp(name, "LEFview")));
 }
 
 /*
